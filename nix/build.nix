@@ -2,9 +2,15 @@
   lib,
   pkgs,
   crane,
-  rustToolchainFor,
-  xtensa-esp-elf,
   espflash,
+  # From ./toolchain.nix, chosen by the target in .cargo/config.toml.
+  target,
+  arch,
+  rustToolchainFor,
+  # Linker used by rustc for the target, if it is not bundled with rustc.
+  linkerInputs,
+  # Cargo.lock of std, for `-Z build-std`; null when the prebuilt std is used.
+  stdCargoLock,
   profile ? "release",
 }:
 let
@@ -12,10 +18,30 @@ let
   rustToolchain = rustToolchainFor pkgs;
   root = ../.;
 
-  # The target is configured in .cargo/config.toml; derive the chip name from
-  # it so that it only needs to be changed in one place.
-  target = (lib.importTOML ../.cargo/config.toml).build.target;
-  chip = lib.removeSuffix "-none-elf" (lib.removePrefix "xtensa-" target);
+  # The chip is selected by the chip feature of esp-hal in Cargo.toml (RISC-V
+  # target names do not contain it).
+  espChips = [
+    "esp32"
+    "esp32c2"
+    "esp32c3"
+    "esp32c5"
+    "esp32c6"
+    "esp32c61"
+    "esp32h2"
+    "esp32p4"
+    "esp32s2"
+    "esp32s3"
+    "esp32s31"
+  ];
+  espHalFeatures = (lib.importTOML ../Cargo.toml).dependencies.esp-hal.features or [ ];
+  chip =
+    let
+      chips = lib.intersectLists espChips espHalFeatures;
+    in
+    if lib.length chips == 1 then
+      lib.head chips
+    else
+      throw "expected exactly one chip feature on esp-hal in Cargo.toml, found: ${toString chips}";
 
   src = lib.fileset.toSource {
     inherit root;
@@ -28,19 +54,15 @@ let
     inherit src;
     strictDeps = true;
 
-    # `-Z build-std` (set in .cargo/config.toml) also compiles std's own
-    # dependencies, so vendor them together with ours.
+    # With `-Z build-std` (Xtensa), std's own dependencies are compiled too,
+    # so vendor them together with ours.
     cargoVendorDir = craneLib.vendorMultipleCargoDeps {
       inherit (craneLib.findCargoFiles src) cargoConfigs;
-      cargoLockList = [
-        ../Cargo.lock
-        rustToolchain.passthru.stdCargoLock
-      ];
+      cargoLockList = [ ../Cargo.lock ] ++ lib.optional (stdCargoLock != null) stdCargoLock;
     };
 
     buildInputs = [ ];
-    # rustc links Xtensa binaries with `xtensa-<chip>-elf-gcc`.
-    nativeBuildInputs = [ xtensa-esp-elf ];
+    nativeBuildInputs = linkerInputs;
 
     # Firmware cannot run on the build host, and the bare-metal target has no
     # test harness.
@@ -96,6 +118,7 @@ craneLib.buildPackage (
         rustToolchain
         chip
         target
+        arch
         ;
     };
 
