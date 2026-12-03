@@ -3,7 +3,9 @@
   perSystem =
     { config, ... }:
     let
-      package = config.packages.debug;
+      # Reuse the release package's dependency artifacts so that `nix flake
+      # check` does not build a second set (std included) for another profile.
+      package = config.packages.release;
       inherit (package.passthru) commonArgs cargoArtifacts craneLib;
       src = commonArgs.src;
       checkArgs = commonArgs // {
@@ -14,14 +16,13 @@
       checks = {
         build = config.packages.default;
 
+        # No `--all-targets`: the bare-metal target has no test harness.
         clippy = craneLib.cargoClippy (
           checkArgs
           // {
-            cargoClippyExtraArgs = "--all-targets -- --deny warnings";
+            cargoClippyExtraArgs = "-- --deny warnings";
           }
         );
-
-        test = craneLib.cargoTest checkArgs;
 
         audit = craneLib.cargoAudit {
           inherit src;
@@ -30,6 +31,8 @@
 
         deny = craneLib.cargoDeny {
           inherit src;
+          # cargo-deny resolves the build-std dependencies as well.
+          inherit (commonArgs) cargoVendorDir;
         };
       };
     };

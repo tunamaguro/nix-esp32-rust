@@ -5,6 +5,7 @@
   ];
 
   partitionedAttrs = {
+    apps = "dev";
     checks = "dev";
     devShells = "dev";
     formatter = "dev";
@@ -18,6 +19,7 @@
       {
         imports = [
           inputs.treefmt-nix.flakeModule
+          ./apps.nix
           ./formatter.nix
           ./checks.nix
           ./devshells.nix

@@ -1,10 +1,9 @@
 { inputs, ... }:
-pkgs:
-let
-  rustToolchainFor =
-    p: (inputs.rust-overlay.lib.mkRustBin { } p).fromRustupToolchainFile ../rust-toolchain.toml;
-in
+pkgs: esp:
 pkgs.callPackage ./build.nix {
   crane = inputs.crane.mkLib pkgs;
-  inherit rustToolchainFor;
+  # Xtensa targets need Espressif's Rust fork (the `esp` channel in
+  # rust-toolchain.toml), which rust-overlay does not provide.
+  rustToolchainFor = _: esp.rust-xtensa;
+  inherit (esp) xtensa-esp-elf;
 }

@@ -1,0 +1,75 @@
+{
+  "esp-clang": {
+    "hosts": {
+      "aarch64-darwin": {
+        "full": {
+          "hash": "sha256-sEo0XHtBJUAOTeeHNM7OARR+DMQ7V67vhG7zuP9X730=",
+          "url": "https://github.com/espressif/llvm-project/releases/download/esp-21.1.3_20260408/clang-esp-21.1.3_20260408-aarch64-apple-darwin.tar.xz"
+        },
+        "libs": {
+          "hash": "sha256-tSTw82xriJe13CqF9mECzESi0dz93hX6lnlrfBd4uNM=",
+          "url": "https://github.com/espressif/llvm-project/releases/download/esp-21.1.3_20260408/libs-clang-esp-21.1.3_20260408-aarch64-apple-darwin.tar.xz"
+        }
+      },
+      "aarch64-linux": {
+        "full": {
+          "hash": "sha256-ol5URro6pLzPr6QyjOwkDFsa52OJeNhowmd3xM7KJBs=",
+          "url": "https://github.com/espressif/llvm-project/releases/download/esp-21.1.3_20260408/clang-esp-21.1.3_20260408-aarch64-linux-gnu.tar.xz"
+        },
+        "libs": {
+          "hash": "sha256-o9ifyxK1m3uWogwF4ypMf/40APllwVMxATf/oC4n7Dg=",
+          "url": "https://github.com/espressif/llvm-project/releases/download/esp-21.1.3_20260408/libs-clang-esp-21.1.3_20260408-aarch64-linux-gnu.tar.xz"
+        }
+      },
+      "x86_64-linux": {
+        "full": {
+          "hash": "sha256-bmK/GXO1e1OIqtKBzhRj6VPnCz2N9070Zoxw8x++2mM=",
+          "url": "https://github.com/espressif/llvm-project/releases/download/esp-21.1.3_20260408/clang-esp-21.1.3_20260408-x86_64-linux-gnu.tar.xz"
+        },
+        "libs": {
+          "hash": "sha256-x1QG9fCh/paSzfbmYoy73z8l5XIbtY1eVUDqdW0Rl/M=",
+          "url": "https://github.com/espressif/llvm-project/releases/download/esp-21.1.3_20260408/libs-clang-esp-21.1.3_20260408-x86_64-linux-gnu.tar.xz"
+        }
+      }
+    },
+    "version": "21.1.3_20260408"
+  },
+  "rust-xtensa": {
+    "hosts": {
+      "aarch64-darwin": {
+        "hash": "sha256-Qw/L9Uln6Z0W3r5Ikmod9Viri2evPAYKZY0lznUr15A=",
+        "url": "https://github.com/esp-rs/rust-build/releases/download/v1.97.0.0/rust-1.97.0.0-aarch64-apple-darwin.tar.xz"
+      },
+      "aarch64-linux": {
+        "hash": "sha256-3G76iQaElghJfC/7PWqUZliINaebXoiGwineEzZAlFw=",
+        "url": "https://github.com/esp-rs/rust-build/releases/download/v1.97.0.0/rust-1.97.0.0-aarch64-unknown-linux-gnu.tar.xz"
+      },
+      "x86_64-linux": {
+        "hash": "sha256-qZv+5pIh6f9thjiPaBHuaIzUBeagQAo80XhOjUY+nZk=",
+        "url": "https://github.com/esp-rs/rust-build/releases/download/v1.97.0.0/rust-1.97.0.0-x86_64-unknown-linux-gnu.tar.xz"
+      }
+    },
+    "rust-src": {
+      "hash": "sha256-Vo1oi5+PMy7E0EZXVE+tI+mc4R6ebPWDWXnmiijGi3M=",
+      "url": "https://github.com/esp-rs/rust-build/releases/download/v1.97.0.0/rust-src-1.97.0.0.tar.xz"
+    },
+    "version": "1.97.0.0"
+  },
+  "xtensa-esp-elf": {
+    "hosts": {
+      "aarch64-darwin": {
+        "hash": "sha256-vk64HBLJu/bq15x1i/qBuObsmmlTcvlGrJJMcMMvJz0=",
+        "url": "https://github.com/espressif/crosstool-NG/releases/download/esp-16.1.0_20260609/xtensa-esp-elf-16.1.0_20260609-aarch64-apple-darwin.tar.xz"
+      },
+      "aarch64-linux": {
+        "hash": "sha256-eF7iQr+9s6xOdk6F0vhxCcfF89pX10LamnxYwNCQYUk=",
+        "url": "https://github.com/espressif/crosstool-NG/releases/download/esp-16.1.0_20260609/xtensa-esp-elf-16.1.0_20260609-aarch64-linux-gnu.tar.xz"
+      },
+      "x86_64-linux": {
+        "hash": "sha256-9wh1Lrs1yrIfGEsldBFO0Rh2GdsO24pLqRPAbKL6Z14=",
+        "url": "https://github.com/espressif/crosstool-NG/releases/download/esp-16.1.0_20260609/xtensa-esp-elf-16.1.0_20260609-x86_64-linux-gnu.tar.xz"
+      }
+    },
+    "version": "16.1.0_20260609"
+  }
+}

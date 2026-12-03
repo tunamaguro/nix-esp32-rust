@@ -1,0 +1,4 @@
+# Read by espflash for `cargo run`, `nix run .#flash` (run from this directory)
+# and the merged image that `nix build` produces.
+[flash]
+size = "8MB" # ESP32-PICO-V3-02 (M5StickC Plus2)

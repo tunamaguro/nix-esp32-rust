@@ -1,8 +1,9 @@
 # direnv
 .direnv
 
-# Added by cargo
+# Cargo
 /target
+**/*.rs.bk
 
 # Nix
 /result
