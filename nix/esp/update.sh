@@ -16,6 +16,8 @@
 # Set GITHUB_TOKEN to avoid the unauthenticated API rate limit.
 
 set -euo pipefail
+# Also stop on failures inside $(...); several values below are computed there.
+shopt -s inherit_errexit
 
 out="${ESP_SOURCES_FILE:-nix/esp/sources.json}"
 # Cargo.lock of the toolchain's std, vendored by crane for `-Z build-std`.
@@ -30,21 +32,25 @@ api() {
   curl -fsSL "${auth[@]}" -H "Accept: application/vnd.github+json" "https://api.github.com/$1"
 }
 
+rust_version="${1:-}"
+gcc_release="${2:-}"
+llvm_release="${3:-}"
+
+if [[ -z "$rust_version" ]]; then
+  rust_version="$(api repos/esp-rs/rust-build/releases/latest | jq -er '.tag_name | ltrimstr("v")')"
+fi
+
+# GCC and LLVM defaults are read from one espup release. Resolve its tag here,
+# once, so both come from the same release.
 espup_tag=""
-# espup_source <path in espup repo>: file contents at the latest espup release
+if [[ -z "$gcc_release" || -z "$llvm_release" ]]; then
+  espup_tag="$(api repos/esp-rs/espup/releases/latest | jq -er .tag_name)"
+fi
+# espup_source <path in espup repo>: file contents at that espup release
 espup_source() {
-  if [[ -z "$espup_tag" ]]; then
-    espup_tag="$(api repos/esp-rs/espup/releases/latest | jq -r .tag_name)"
-  fi
   curl -fsSL "https://raw.githubusercontent.com/esp-rs/espup/${espup_tag}/$1"
 }
 
-rust_version="${1:-}"
-if [[ -z "$rust_version" ]]; then
-  rust_version="$(api repos/esp-rs/rust-build/releases/latest | jq -r '.tag_name | ltrimstr("v")')"
-fi
-
-gcc_release="${2:-}"
 if [[ -z "$gcc_release" ]]; then
   gcc_release="$(
     espup_source src/toolchain/gcc.rs |
@@ -56,7 +62,6 @@ if [[ -z "$gcc_release" ]]; then
   fi
 fi
 
-llvm_release="${3:-}"
 if [[ -z "$llvm_release" ]]; then
   # Same pairing as espup's `Llvm::new` (src/toolchain/llvm.rs). The exact
   # release for each LLVM major is read from espup; only the Rust -> LLVM
@@ -93,17 +98,31 @@ rust_assets="$(release_assets esp-rs/rust-build "v${rust_version}")"
 gcc_assets="$(release_assets espressif/crosstool-NG "esp-${gcc_release}")"
 llvm_assets="$(release_assets espressif/llvm-project "esp-${llvm_release}")"
 
-# asset <assets-json> <file name> -> {"url": ..., "hash": "sha256-..."}
-asset() {
-  local entry hex
-  entry="$(jq -ec --arg n "$2" '.[] | select(.name == $n)' <<<"$1")" || {
-    echo "release asset not found: $2" >&2
+# digest <assets-json> <file name> -> SHA-256 (hex) that GitHub reports
+digest() {
+  local hex
+  hex="$(jq -er --arg n "$2" '.[] | select(.name == $n) | .digest | ltrimstr("sha256:")' <<<"$1")" || {
+    echo "release asset or its digest not found: $2" >&2
     exit 1
   }
-  hex="$(jq -er '.digest | ltrimstr("sha256:")' <<<"$entry")"
-  jq -n --arg url "$(jq -r .url <<<"$entry")" \
-    --arg hash "$(nix --extra-experimental-features nix-command hash convert --hash-algo sha256 --to sri "$hex")" \
-    '{url: $url, hash: $hash}'
+  if [[ ! "$hex" =~ ^[0-9a-f]{64}$ ]]; then
+    echo "unexpected digest for $2: ${hex}" >&2
+    exit 1
+  fi
+  echo "$hex"
+}
+
+# asset <assets-json> <file name> -> {"url": ..., "hash": "sha256-..."}
+asset() {
+  local url hex hash
+  url="$(jq -er --arg n "$2" '.[] | select(.name == $n) | .url' <<<"$1")"
+  hex="$(digest "$1" "$2")"
+  hash="$(nix --extra-experimental-features nix-command hash convert --hash-algo sha256 --to sri "$hex")"
+  if [[ "$hash" != sha256-* ]]; then
+    echo "failed to convert the digest of $2: ${hash}" >&2
+    exit 1
+  fi
+  jq -n --arg url "$url" --arg hash "$hash" '{url: $url, hash: $hash}'
 }
 
 # Nix system -> Rust host triple / Espressif (crosstool-NG, LLVM) host triple
@@ -122,21 +141,40 @@ rust_hosts='{}'
 gcc_hosts='{}'
 llvm_hosts='{}'
 for system in "${!rust_host[@]}"; do
-  rust_hosts="$(jq --arg s "$system" --argjson a \
-    "$(asset "$rust_assets" "rust-${rust_version}-${rust_host[$system]}.tar.xz")" \
-    '. + {($s): $a}' <<<"$rust_hosts")"
-  gcc_hosts="$(jq --arg s "$system" --argjson a \
-    "$(asset "$gcc_assets" "xtensa-esp-elf-${gcc_release}-${esp_host[$system]}.tar.xz")" \
-    '. + {($s): $a}' <<<"$gcc_hosts")"
-  llvm_hosts="$(jq --arg s "$system" \
-    --argjson libs "$(asset "$llvm_assets" "libs-clang-esp-${llvm_release}-${esp_host[$system]}.tar.xz")" \
-    --argjson full "$(asset "$llvm_assets" "clang-esp-${llvm_release}-${esp_host[$system]}.tar.xz")" \
+  rust="$(asset "$rust_assets" "rust-${rust_version}-${rust_host[$system]}.tar.xz")"
+  gcc="$(asset "$gcc_assets" "xtensa-esp-elf-${gcc_release}-${esp_host[$system]}.tar.xz")"
+  libs="$(asset "$llvm_assets" "libs-clang-esp-${llvm_release}-${esp_host[$system]}.tar.xz")"
+  full="$(asset "$llvm_assets" "clang-esp-${llvm_release}-${esp_host[$system]}.tar.xz")"
+
+  rust_hosts="$(jq --arg s "$system" --argjson a "$rust" '. + {($s): $a}' <<<"$rust_hosts")"
+  gcc_hosts="$(jq --arg s "$system" --argjson a "$gcc" '. + {($s): $a}' <<<"$gcc_hosts")"
+  llvm_hosts="$(jq --arg s "$system" --argjson libs "$libs" --argjson full "$full" \
     '. + {($s): {libs: $libs, full: $full}}' <<<"$llvm_hosts")"
 done
 
+# Prepare everything in a temporary directory and replace the two output files
+# only at the end, so a failure never leaves them out of sync.
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+rust_src_name="rust-src-${rust_version}.tar.xz"
+rust_src="$(asset "$rust_assets" "$rust_src_name")"
+rust_src_url="$(jq -er .url <<<"$rust_src")"
+rust_src_sha256="$(digest "$rust_assets" "$rust_src_name")"
+curl -fsSL -o "$tmp/$rust_src_name" "$rust_src_url"
+echo "${rust_src_sha256}  $tmp/$rust_src_name" | sha256sum --check --quiet -
+
+lock_path='rust-src/lib/rustlib/src/rust/library/Cargo.lock'
+tar -xJf "$tmp/$rust_src_name" -C "$tmp" --wildcards "*/${lock_path}"
+std_locks=("$tmp"/*/"$lock_path")
+if ((${#std_locks[@]} != 1)) || [[ ! -f "${std_locks[0]}" ]]; then
+  echo "expected exactly one ${lock_path} in ${rust_src_name}" >&2
+  exit 1
+fi
+
 jq -n --sort-keys \
   --arg rv "$rust_version" \
-  --argjson rsrc "$(asset "$rust_assets" "rust-src-${rust_version}.tar.xz")" \
+  --argjson rsrc "$rust_src" \
   --argjson rhosts "$rust_hosts" \
   --arg gv "$gcc_release" \
   --argjson ghosts "$gcc_hosts" \
@@ -146,14 +184,8 @@ jq -n --sort-keys \
     "rust-xtensa": {"version": $rv, "rust-src": $rsrc, "hosts": $rhosts},
     "xtensa-esp-elf": {"version": $gv, "hosts": $ghosts},
     "esp-clang": {"version": $lv, "hosts": $lhosts}
-  }' >"$out"
+  }' >"$tmp/sources.json"
 
-echo "wrote ${out}" >&2
-
-tmp="$(mktemp -d)"
-trap 'rm -rf "$tmp"' EXIT
-curl -fsSL -o "$tmp/rust-src.tar.xz" \
-  "https://github.com/esp-rs/rust-build/releases/download/v${rust_version}/rust-src-${rust_version}.tar.xz"
-tar -xJf "$tmp/rust-src.tar.xz" -C "$tmp" --wildcards '*/library/Cargo.lock'
-find "$tmp" -path '*/library/Cargo.lock' -exec cp {} "$std_lock_out" \;
-echo "wrote ${std_lock_out}" >&2
+cp "$tmp/sources.json" "$out"
+cp "${std_locks[0]}" "$std_lock_out"
+echo "wrote ${out} and ${std_lock_out}" >&2

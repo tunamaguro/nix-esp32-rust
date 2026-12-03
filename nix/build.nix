@@ -6,8 +6,6 @@
   xtensa-esp-elf,
   espflash,
   profile ? "release",
-  # Flash size written into the image header. ESP32-PICO-V3-02 has 8MB flash.
-  flashSize ? "8mb",
 }:
 let
   craneLib = crane.overrideToolchain rustToolchainFor;
@@ -83,8 +81,10 @@ craneLib.buildPackage (
     # be written at offset 0x0, e.g. `espflash write-bin 0x0 result/<name>.bin`.
     # This must run after crane rewrites store paths in the ELF (during
     # installPhase), otherwise the image's SHA256 / checksum would be broken.
+    # Flash settings (size etc.) come from espflash.toml in the source root,
+    # the same file `espflash flash` / `cargo run` read.
     postFixup = ''
-      espflash save-image --chip ${chip} --flash-size ${flashSize} --merge \
+      espflash save-image --chip ${chip} --merge \
         $out/bin/${mainProgram} $out/${mainProgram}.bin
     '';
 

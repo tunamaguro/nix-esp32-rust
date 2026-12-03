@@ -27,9 +27,11 @@
           pkgs.writeShellApplication {
             name = "update-esp-sources";
             runtimeInputs = [
+              pkgs.coreutils
               pkgs.curl
-              pkgs.jq
+              pkgs.gnused
               pkgs.gnutar
+              pkgs.jq
               pkgs.xz
             ];
             text = builtins.readFile ../esp/update.sh;
