@@ -1,5 +1,5 @@
 {
-  description = "Rust + Nix template";
+  description = "ESP32 (esp-hal) + Rust + Nix template";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";

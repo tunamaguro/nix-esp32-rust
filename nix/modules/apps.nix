@@ -1,7 +1,26 @@
 {
   perSystem =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
+    let
+      firmware = config.packages.default;
+      inherit (firmware.passthru) chip;
+    in
     {
+      # `nix run .#flash [-- <espflash options>]`
+      apps.flash = {
+        type = "app";
+        program = pkgs.lib.getExe (
+          pkgs.writeShellApplication {
+            name = "flash";
+            runtimeInputs = [ pkgs.espflash ];
+            text = ''
+              exec espflash flash --chip ${chip} --monitor "$@" ${pkgs.lib.getExe firmware}
+            '';
+          }
+        );
+        meta.description = "Flash the firmware with espflash and open the serial monitor";
+      };
+
       apps.update-esp-sources = {
         type = "app";
         program = pkgs.lib.getExe (
@@ -10,6 +29,8 @@
             runtimeInputs = [
               pkgs.curl
               pkgs.jq
+              pkgs.gnutar
+              pkgs.xz
             ];
             text = builtins.readFile ../esp/update.sh;
           }

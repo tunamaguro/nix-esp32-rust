@@ -18,6 +18,9 @@
 set -euo pipefail
 
 out="${ESP_SOURCES_FILE:-nix/esp/sources.json}"
+# Cargo.lock of the toolchain's std, vendored by crane for `-Z build-std`.
+# Kept in the repo (instead of read from the toolchain) to avoid IFD.
+std_lock_out="${ESP_STD_LOCK_FILE:-nix/esp/std-Cargo.lock}"
 
 api() {
   local auth=()
@@ -146,3 +149,11 @@ jq -n --sort-keys \
   }' >"$out"
 
 echo "wrote ${out}" >&2
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+curl -fsSL -o "$tmp/rust-src.tar.xz" \
+  "https://github.com/esp-rs/rust-build/releases/download/v${rust_version}/rust-src-${rust_version}.tar.xz"
+tar -xJf "$tmp/rust-src.tar.xz" -C "$tmp" --wildcards '*/library/Cargo.lock'
+find "$tmp" -path '*/library/Cargo.lock' -exec cp {} "$std_lock_out" \;
+echo "wrote ${std_lock_out}" >&2

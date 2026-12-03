@@ -4,49 +4,38 @@
     let
       app = config.packages.release;
 
-      # Xtensa (ESP32 / ESP32-S2 / ESP32-S3) development with esp-hal.
-      # Equivalent to what `espup install` provides for no_std targets.
+      # Provides the Xtensa Rust toolchain (via crane) and the Xtensa GCC
+      # linker (via inputsFrom), i.e. what `espup install` sets up for no_std.
       #
       # `espClang`: Espressif's LLVM fork. Only needed for crates that use
       # bindgen; pass e.g. `config.packages.esp-clang` (libclang only) or
       # `config.packages.esp-clang.override { extended = true; }` (+ clang).
-      mkXtensaShell =
+      mkDevShell =
         {
           espClang ? null,
         }:
-        pkgs.mkShell (
+        app.passthru.craneLib.devShell (
           {
+            checks = config.checks;
+            inputsFrom = [ app ];
             packages = [
-              config.packages.rust-xtensa
-              config.packages.xtensa-esp-elf
+              config.treefmt.build.wrapper
               pkgs.rust-analyzer
               pkgs.espflash
-              config.treefmt.build.wrapper
             ]
             ++ pkgs.lib.optional (espClang != null) espClang;
           }
           // pkgs.lib.optionalAttrs (espClang != null) {
             # Same variables as espup's export-esp.sh.
-            env = {
-              LIBCLANG_PATH = espClang.libclangPath;
-            }
-            // pkgs.lib.optionalAttrs espClang.extended {
-              CLANG_PATH = "${espClang}/bin/clang";
-            };
+            LIBCLANG_PATH = espClang.libclangPath;
+          }
+          // pkgs.lib.optionalAttrs (espClang != null && espClang.extended) {
+            CLANG_PATH = "${espClang}/bin/clang";
           }
         );
     in
     {
-      devShells.default = app.passthru.craneLib.devShell {
-        checks = config.checks;
-        inputsFrom = [ app ];
-        packages = [
-          config.treefmt.build.wrapper
-          pkgs.cargo-flamegraph
-        ];
-      };
-
-      devShells.xtensa = mkXtensaShell { };
-      devShells.xtensa-llvm = mkXtensaShell { espClang = config.packages.esp-clang; };
+      devShells.default = mkDevShell { };
+      devShells.llvm = mkDevShell { espClang = config.packages.esp-clang; };
     };
 }

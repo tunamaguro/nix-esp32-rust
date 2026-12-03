@@ -8,6 +8,8 @@
   autoPatchelfHook,
   zlib,
   source,
+  # Copy of lib/rustlib/src/rust/library/Cargo.lock, see ./update.sh.
+  stdCargoLock,
 }:
 let
   hostSource =
@@ -60,8 +62,16 @@ stdenv.mkDerivation {
   doInstallCheck = true;
   installCheckPhase = ''
     $out/bin/rustc --print target-list | grep -qx xtensa-esp32-none-elf
-    test -f $out/lib/rustlib/src/rust/library/Cargo.lock
+    if ! cmp -s ${stdCargoLock} $out/lib/rustlib/src/rust/library/Cargo.lock; then
+      echo "nix/esp/std-Cargo.lock does not match rust-src; run update-esp-sources" >&2
+      exit 1
+    fi
   '';
+
+  passthru = {
+    # For crane's vendorMultipleCargoDeps when using `-Z build-std`.
+    inherit stdCargoLock;
+  };
 
   meta = {
     description = "Rust toolchain with Xtensa support for ESP32 / ESP32-S2 / ESP32-S3";

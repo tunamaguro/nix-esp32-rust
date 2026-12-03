@@ -14,14 +14,13 @@
       checks = {
         build = config.packages.default;
 
+        # No `--all-targets`: the bare-metal target has no test harness.
         clippy = craneLib.cargoClippy (
           checkArgs
           // {
-            cargoClippyExtraArgs = "--all-targets -- --deny warnings";
+            cargoClippyExtraArgs = "-- --deny warnings";
           }
         );
-
-        test = craneLib.cargoTest checkArgs;
 
         audit = craneLib.cargoAudit {
           inherit src;

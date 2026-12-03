@@ -5,7 +5,10 @@ let
   sources = pkgs.lib.importJSON ./sources.json;
 in
 {
-  rust-xtensa = pkgs.callPackage ./rust-xtensa.nix { source = sources.rust-xtensa; };
+  rust-xtensa = pkgs.callPackage ./rust-xtensa.nix {
+    source = sources.rust-xtensa;
+    stdCargoLock = ./std-Cargo.lock;
+  };
   xtensa-esp-elf = pkgs.callPackage ./xtensa-esp-elf.nix { source = sources.xtensa-esp-elf; };
   # libclang only; `esp-clang.override { extended = true; }` adds clang/lld.
   esp-clang = pkgs.callPackage ./esp-clang.nix { source = sources.esp-clang; };
