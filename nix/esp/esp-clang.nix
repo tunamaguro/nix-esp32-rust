@@ -14,10 +14,6 @@
   stdenv,
   fetchurl,
   autoPatchelfHook,
-  zlib,
-  zstd,
-  libxml2,
-  ncurses,
   source,
   extended ? false,
 }:
@@ -36,13 +32,7 @@ stdenv.mkDerivation (finalAttrs: {
   sourceRoot = "esp-clang";
 
   nativeBuildInputs = lib.optionals stdenv.hostPlatform.isLinux [ autoPatchelfHook ];
-  buildInputs = lib.optionals stdenv.hostPlatform.isLinux [
-    stdenv.cc.cc.lib
-    zlib
-    zstd
-    libxml2
-    ncurses
-  ];
+  buildInputs = lib.optionals stdenv.hostPlatform.isLinux [ stdenv.cc.cc.lib ];
 
   dontConfigure = true;
   dontBuild = true;

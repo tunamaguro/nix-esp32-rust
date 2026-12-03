@@ -23,8 +23,6 @@ let
     inherit root;
     fileset = lib.fileset.unions [
       (craneLib.fileset.commonCargoSources root)
-      ../.cargo/esp-config.toml
-      ../.clippy.toml
     ];
   };
 

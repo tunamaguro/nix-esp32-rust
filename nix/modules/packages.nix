@@ -3,12 +3,12 @@
   perSystem =
     { pkgs, ... }:
     let
+      esp = import ../esp pkgs;
+
       mkPackage = import ../toolchain.nix { inherit inputs; };
-      app = mkPackage pkgs;
+      app = mkPackage pkgs esp;
       release = app.override { profile = "release"; };
       debug = app.override { profile = "dev"; };
-
-      esp = import ../esp pkgs;
     in
     {
       packages = {

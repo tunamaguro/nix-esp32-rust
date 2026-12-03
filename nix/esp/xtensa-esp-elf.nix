@@ -5,7 +5,6 @@
   stdenv,
   fetchurl,
   autoPatchelfHook,
-  zlib,
   source,
 }:
 let
@@ -20,10 +19,7 @@ stdenv.mkDerivation {
   src = fetchurl hostSource;
 
   nativeBuildInputs = lib.optionals stdenv.hostPlatform.isLinux [ autoPatchelfHook ];
-  buildInputs = lib.optionals stdenv.hostPlatform.isLinux [
-    stdenv.cc.cc.lib
-    zlib
-  ];
+  buildInputs = lib.optionals stdenv.hostPlatform.isLinux [ stdenv.cc.cc.lib ];
 
   dontConfigure = true;
   dontBuild = true;
