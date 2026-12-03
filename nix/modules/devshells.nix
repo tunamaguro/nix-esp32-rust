@@ -22,6 +22,7 @@
               config.treefmt.build.wrapper
               pkgs.rust-analyzer
               pkgs.espflash
+              pkgs.esp-generate
             ]
             ++ pkgs.lib.optional (espClang != null) espClang;
           }
