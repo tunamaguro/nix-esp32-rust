@@ -43,7 +43,7 @@ Flash のサイズなどの書き込み設定は `espflash.toml` に置いてい
 | --- | --- |
 | `packages.default` / `release` | release プロファイルでビルドしたファームウェア |
 | `packages.debug` | dev プロファイルでビルドしたファームウェア |
-| `devShells.default` | 現在のターゲット向けのツールチェイン、espflash、rust-analyzer、cargo-audit、cargo-deny |
+| `devShells.default` | 開発シェル。ビルド、書き込み、検査に使うツールが揃っている |
 | `devShells.llvm` | `default` に Espressif の LLVM（libclang）を加え、`LIBCLANG_PATH` を設定したシェル。bindgen を使うクレート向け |
 | `apps.flash` | ファームウェアを `espflash flash --monitor` で書き込み、シリアル出力を表示する |
 | `apps.update-esp-sources` | Xtensa 向けツールチェインのバージョンを更新する（「[更新の方法](#%E6%9B%B4%E6%96%B0%E3%81%AE%E6%96%B9%E6%B3%95)」を参照） |
@@ -65,13 +65,13 @@ Xtensa 向けのツールチェインには、Espressif が GitHub で配布し�
 
 このテンプレートは一度に一つのチップだけを対象にする。チップを変えるときに `.cargo/config.toml` のターゲットだけを書き換えても足りないのは、チップごとに `main.rs` で予約するピン、`build.rs`、rustflags、ツールチェインの指定が異なるからである。そのため、[esp-generate](https://github.com/esp-rs/esp-generate) が対象のチップ向けに生成したファイルで置き換える。
 
-1. 対象のチップ向けにプロジェクトを生成する。ESP32-C6 なら次のようにする。
+1. 開発シェルに入っている esp-generate で、対象のチップ向けにプロジェクトを生成する。ESP32-C6 なら次のようにする。
 
    ```sh
-   nix run nixpkgs#esp-generate -- --headless -o esp32c6 -o alloc -o log my-app
+   esp-generate --headless -o esp32c6 -o alloc -o log my-app
    ```
 
-   指定できるチップ、モジュール、その他のオプションは `nix run nixpkgs#esp-generate -- list-options` で確認できる。
+   指定できるチップ、モジュール、その他のオプションは `esp-generate list-options` で確認できる。
 
 1. このリポジトリの `Cargo.toml`、`rust-toolchain.toml`、`.cargo/config.toml`、`.cargo/esp-config.toml`、`build.rs`、`.clippy.toml`、`src/` を、生成されたものに置き換える。flake は git が追跡しているファイルしか読まないので、置き換えで新しく増えたファイルは `git add` しておく。
 
